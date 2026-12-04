@@ -4,6 +4,10 @@
 >
 > This fork gets ChestSort 14.2.0 running on **Paper 26.3** again. It is not affiliated with the original author, mfnalex / JEFF Media GbR. License: GPL-3.0, same as upstream.
 >
+> ![In game on Paper 26.3: a messy chest, the /sort settings GUI, then the sorted chest](docs/port/sorting.gif)
+>
+> *Recorded in game on Paper 26.3 with the ported build.*
+>
 > ![Before: official 14.2.0 crashes on Paper 26.3](docs/port/before-console.gif)
 >
 > ![After: the ported build enables and reloads cleanly](docs/port/after-console.gif)
