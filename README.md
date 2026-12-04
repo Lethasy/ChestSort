@@ -4,6 +4,12 @@
 >
 > This fork gets ChestSort 14.2.0 running on **Paper 26.3** again. It is not affiliated with the original author, mfnalex / JEFF Media GbR. License: GPL-3.0, same as upstream.
 >
+> ![Before: official 14.2.0 crashes on Paper 26.3](docs/port/before-console.gif)
+>
+> ![After: the ported build enables and reloads cleanly](docs/port/after-console.gif)
+>
+> *Console replays rendered from the real server logs.*
+>
 > **Before:** the official 14.2.0 jar fails to enable on Paper 26.3 (build 273):
 > ```
 > [ERROR]: Error occurred while enabling ChestSort v14.2.0 (Is it up to date?)
