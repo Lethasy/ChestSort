@@ -1,5 +1,29 @@
 # ChestSort
 
+> ## 🔧 Paper 26.3 / Java 25 port (unofficial)
+>
+> This fork gets ChestSort 14.2.0 running on **Paper 26.3** again. It is not affiliated with the original author, mfnalex / JEFF Media GbR. License: GPL-3.0, same as upstream.
+>
+> **Before:** the official 14.2.0 jar fails to enable on Paper 26.3 (build 273):
+> ```
+> [ERROR]: Error occurred while enabling ChestSort v14.2.0 (Is it up to date?)
+> java.lang.ExceptionInInitializerError
+>     at de.jeff_media.chestsort.jefflib.JeffLib.init(JeffLib.java:339)
+> Caused by: java.lang.NumberFormatException: For input string: "build"
+>     at de.jeff_media.chestsort.jefflib.data.McVersion.<clinit>(McVersion.java:38)
+> ```
+> It also no longer builds from source, because its Maven repositories are offline.
+>
+> **After:**
+> ```
+> [INFO]: [ChestSort] Enabling ChestSort v14.2.0-paper26.3
+> [INFO]: Done (31.319s)! For help, type "help"
+> [INFO]: ChestSort has been reloaded.
+> ```
+> Tested in game on Paper 26.3: automatic and hotkey chest sorting, inventory sorting, the `/sort` settings GUI, `/sort reload`, and settings persisting across relogs and restarts. Existing player settings carry over.
+>
+> **Download:** see [Releases](../../releases). **What changed and why:** [PORT_NOTES.md](PORT_NOTES.md)
+
 1.8 to 1.19.3 compatible Minecraft-/Spigot-Plugin to allow automatic chest and inventory sorting.
 
 ## Download & more information
