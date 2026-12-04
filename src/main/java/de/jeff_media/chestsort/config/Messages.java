@@ -1,7 +1,7 @@
 package de.jeff_media.chestsort.config;
 
 import de.jeff_media.chestsort.ChestSortPlugin;
-import com.jeff_media.jefflib.TextUtils;
+import de.jeff_media.chestsort.compat.TextFormat;
 import org.bukkit.ChatColor;
 
 public class Messages {
@@ -27,60 +27,60 @@ public class Messages {
 
 		ChestSortPlugin plugin = ChestSortPlugin.getInstance();
 
-		MSG_CONTAINER_SORTED = TextUtils.format( plugin.getConfig()
+		MSG_CONTAINER_SORTED = TextFormat.format( plugin.getConfig()
 				.getString("message-container-sorted","&aContainer sorted!"));
 
-		MSG_ACTIVATED = TextUtils.format( plugin.getConfig()
+		MSG_ACTIVATED = TextFormat.format( plugin.getConfig()
 				.getString("message-sorting-enabled", "&7Automatic chest sorting has been &aenabled&7.&r"));
 
-		MSG_DEACTIVATED = TextUtils.format( plugin.getConfig()
+		MSG_DEACTIVATED = TextFormat.format( plugin.getConfig()
 				.getString("message-sorting-disabled", "&7Automatic chest sorting has been &cdisabled&7.&r"));
 		
-		MSG_INVACTIVATED = TextUtils.format( plugin.getConfig()
+		MSG_INVACTIVATED = TextFormat.format( plugin.getConfig()
 				.getString("message-inv-sorting-enabled", "&7Automatic inventory sorting has been &aenabled&7.&r"));
 
-		MSG_INVDEACTIVATED = TextUtils.format( plugin.getConfig()
+		MSG_INVDEACTIVATED = TextFormat.format( plugin.getConfig()
 				.getString("message-inv-sorting-disabled", "&7Automatic inventory sorting has been &cdisabled&7.&r"));
 
-		MSG_COMMANDMESSAGE = TextUtils.format( plugin.getConfig().getString(
+		MSG_COMMANDMESSAGE = TextFormat.format( plugin.getConfig().getString(
 				"message-when-using-chest", "&7Hint: Type &6/chestsort&7 to enable automatic chest sorting."));
 
-		MSG_COMMANDMESSAGE2 = TextUtils.format( plugin.getConfig().getString(
+		MSG_COMMANDMESSAGE2 = TextFormat.format( plugin.getConfig().getString(
 				"message-when-using-chest2", "&7Hint: Type &6/chestsort&7 to disable automatic chest sorting."));
 
-		MSG_PLAYERSONLY = TextUtils.format( plugin.getConfig()
+		MSG_PLAYERSONLY = TextFormat.format( plugin.getConfig()
 				.getString("message-error-players-only", "&cError: This command can only be run by players.&r"));
 
-		MSG_PLAYERINVSORTED = TextUtils.format(
+		MSG_PLAYERINVSORTED = TextFormat.format(
 				plugin.getConfig().getString("message-player-inventory-sorted", "&7Your inventory has been sorted."));
 
-		MSG_INVALIDOPTIONS = TextUtils.format( plugin.getConfig()
+		MSG_INVALIDOPTIONS = TextFormat.format( plugin.getConfig()
 				.getString("message-error-invalid-options", "&cError: Unknown option %s. Valid options are %s."));
 		
-		MSG_GUI_ENABLED = TextUtils.format( plugin.getConfig()
+		MSG_GUI_ENABLED = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-enabled","&aEnabled"));
 		
-		MSG_GUI_DISABLED = TextUtils.format( plugin.getConfig()
+		MSG_GUI_DISABLED = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-disabled","&cDisabled"));
 		
-		MSG_GUI_MIDDLECLICK = TextUtils.format( plugin.getConfig()
+		MSG_GUI_MIDDLECLICK = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-middle-click","Middle-Click"));
 		
-		MSG_GUI_SHIFTCLICK = TextUtils.format( plugin.getConfig()
+		MSG_GUI_SHIFTCLICK = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-shift-click","Shift + Click"));
 		
-		MSG_GUI_DOUBLECLICK = TextUtils.format( plugin.getConfig()
+		MSG_GUI_DOUBLECLICK = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-double-click","Double-Click"));
 
-		MSG_GUI_LEFTCLICKOUTSIDE = TextUtils.format( plugin.getConfig()
+		MSG_GUI_LEFTCLICKOUTSIDE = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-left-click-outside", "Left-Click"));
 		
-		MSG_GUI_SHIFTRIGHTCLICK = TextUtils.format( plugin.getConfig()
+		MSG_GUI_SHIFTRIGHTCLICK = TextFormat.format( plugin.getConfig()
 				.getString("message-gui-shift-right-click","Shift + Right-Click"));
 		
-		MSG_GUI_LEFTCLICK = TextUtils.format( plugin.getConfig().getString("message-gui-left-click","Fill Chest (Left-Click/Double-Left-Click)"));
+		MSG_GUI_LEFTCLICK = TextFormat.format( plugin.getConfig().getString("message-gui-left-click","Fill Chest (Left-Click/Double-Left-Click)"));
 		
-		MSG_GUI_RIGHTCLICK = TextUtils.format( plugin.getConfig().getString("message-gui-right-click","Unload Chest (Right-Click/Double-Right-Click)"));
+		MSG_GUI_RIGHTCLICK = TextFormat.format( plugin.getConfig().getString("message-gui-right-click","Unload Chest (Right-Click/Double-Right-Click)"));
 		
 		MSG_ERR_HOTKEYSDISABLED = ChatColor.RED + "[ChestSort] Hotkeys have been disabled by the admin.";
 	}

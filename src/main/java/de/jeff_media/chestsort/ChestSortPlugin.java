@@ -28,7 +28,6 @@
 package de.jeff_media.chestsort;
 
 import at.pcgamingfreaks.Minepacks.Bukkit.API.MinepacksPlugin;
-import com.jeff_media.updatechecker.UpdateChecker;
 import de.jeff_media.chestsort.commands.ChestSortCommand;
 import de.jeff_media.chestsort.commands.InvSortCommand;
 import de.jeff_media.chestsort.commands.TabCompleter;
@@ -51,11 +50,7 @@ import de.jeff_media.chestsort.hooks.PlayerVaultsHook;
 import de.jeff_media.chestsort.listeners.ChestSortListener;
 import de.jeff_media.chestsort.placeholders.Placeholders;
 import de.jeff_media.chestsort.utils.Utils;
-import com.jeff_media.jefflib.JeffLib;
-import com.jeff_media.jefflib.data.McVersion;
-import com.jeff_media.jefflib.NBTAPI;
-import io.papermc.lib.PaperLib;
-import org.bstats.bukkit.Metrics;
+import de.jeff_media.chestsort.compat.PlayerData;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -96,7 +91,9 @@ public class ChestSortPlugin extends JavaPlugin {
     private ChestSortPermissionsHandler permissionsHandler;
     private SettingsGUI settingsGUI;
     private String sortingMethod;
-    private UpdateChecker updateChecker;
+    // PersistentDataContainer player storage exists since 1.14.4, so it is always available on 26.x.
+    // (Previously detected at runtime via JeffLib's McVersion, which crashes on 26.x version strings.)
+    private static final boolean USE_PDC_STORAGE = true;
     private boolean usingMatchingConfig = true;
     private boolean verbose = true;
     private YamlConfiguration guiConfig = new YamlConfiguration();
@@ -323,14 +320,6 @@ public class ChestSortPlugin extends JavaPlugin {
         this.sortingMethod = sortingMethod;
     }
 
-    public UpdateChecker getUpdateChecker() {
-        return updateChecker;
-    }
-
-    public void setUpdateChecker(UpdateChecker updateChecker) {
-        this.updateChecker = updateChecker;
-    }
-
     public boolean isDebug() {
         return debug;
     }
@@ -424,9 +413,6 @@ public class ChestSortPlugin extends JavaPlugin {
         if (reload) {
             unregisterAllPlayers();
             reloadConfig();
-            if (getUpdateChecker() != null) {
-                getUpdateChecker().stop();
-            }
         }
 
         createConfig();
@@ -472,23 +458,6 @@ public class ChestSortPlugin extends JavaPlugin {
         new Messages();
         setOrganizer(new ChestSortOrganizer(this));
         setSettingsGUI(new SettingsGUI(this));
-        try {
-            if (Class.forName("net.md_5.bungee.api.chat.BaseComponent") != null) {
-                setUpdateChecker(UpdateChecker.init(this, "https://api.jeff-media.de/chestsort/chestsort-latest-version.txt")
-                        .setChangelogLink("https://www.chestsort.de/changelog")
-                        .setDonationLink("https://paypal.me/mfnalex")
-                        .setDownloadLink("https://www.chestsort.de")
-                        .suppressUpToDateMessage(true));
-            } else {
-                getLogger().severe("You are using an unsupported server software! Consider switching to Spigot or Paper!");
-                getLogger().severe("The Update Checker will NOT work when using CraftBukkit instead of Spigot/Paper!");
-                PaperLib.suggestPaper(this);
-            }
-        } catch (ClassNotFoundException e) {
-            getLogger().severe("You are using an unsupported server software! Consider switching to Spigot or Paper!");
-            getLogger().severe("The Update Checker will NOT work when using CraftBukkit instead of Spigot/Paper!");
-            PaperLib.suggestPaper(this);
-        }
         setListener(new ChestSortListener(this));
         setHotkeyCooldown(new HashMap<>());
         setPermissionsHandler(new ChestSortPermissionsHandler(this));
@@ -531,28 +500,12 @@ public class ChestSortPlugin extends JavaPlugin {
                 getLogger().info("  |- Left-Click: " + getConfig().getBoolean("additional-hotkeys.left-click"));
                 getLogger().info("  |- Right-Click: " + getConfig().getBoolean("additional-hotkeys.right-click"));
             }
-            getLogger().info("Check for updates: " + getConfig().getString("check-for-updates"));
-            if (getConfig().getString("check-for-updates").equalsIgnoreCase("true")) {
-                getLogger().info("Check interval: " + getConfig().getString("check-interval") + " hours (" + getUpdateCheckInterval() + " seconds)");
-            }
+            // The upstream update checker was removed in the Paper 26.x port (its endpoint is offline),
+            // so "check-for-updates" / "check-interval" have no effect in this build.
+            getLogger().info("Check for updates: disabled in this build (check-for-updates is ignored)");
             getLogger().info("Categories: " + getCategoryList());
         }
 
-        // TODO: Fix update checker for folia
-        if (getUpdateChecker() != null) {
-            if (getConfig().getString("check-for-updates", "true").equalsIgnoreCase("true")) {
-                if(!usingFolia) getUpdateChecker().checkEveryXHours(getUpdateCheckInterval()).checkNow();
-            } // When set to on-startup, we check right now (delay 0)
-            else if (getConfig().getString("check-for-updates", "true").equalsIgnoreCase("on-startup")) {
-                if(!usingFolia)  getUpdateChecker().checkNow();
-            }
-        }
-
-        if (getConfig().getString("check-for-updates").equalsIgnoreCase("false")) {
-            getUpdateChecker().setNotifyOpsOnJoin(false);
-        }
-
-        registerMetrics();
 
         if (getConfig().getBoolean("dump")) {
             dump();
@@ -583,7 +536,7 @@ public class ChestSortPlugin extends JavaPlugin {
 
         instance = this;
 
-        JeffLib.init(this);
+        // JeffLib.init(this) removed: JeffLib crashed on 26.x version strings (see ChestSort #216)
 
         /*String tmpVersion = getServer().getClass().getPackage().getName();
         setMcVersion(tmpVersion.substring(tmpVersion.lastIndexOf('.') + 1));
@@ -607,59 +560,6 @@ public class ChestSortPlugin extends JavaPlugin {
         } catch (ClassNotFoundException e) {
             usingFolia = false;
         }
-    }
-
-    private void registerMetrics() {
-        // Metrics will need json-simple with 1.14 API.
-        Metrics bStats = new Metrics(this, 3089);
-
-        bStats.addCustomChart(new Metrics.SimplePie("sorting_method", this::getSortingMethod));
-        bStats.addCustomChart(new Metrics.SimplePie("config_version",
-                () -> Integer.toString(getConfig().getInt("config-version", 0))));
-        bStats.addCustomChart(
-                new Metrics.SimplePie("check_for_updates", () -> getConfig().getString("check-for-updates", "true")));
-        bStats.addCustomChart(
-                new Metrics.SimplePie("update_interval", () -> Double.toString(getUpdateCheckInterval())));
-
-        bStats.addCustomChart(new Metrics.SimplePie("allow_automatic_sorting",
-                () -> Boolean.toString(getConfig().getBoolean("allow-automatic-sorting"))));
-        bStats.addCustomChart(new Metrics.SimplePie("allow_automatic_inv_sorting",
-                () -> Boolean.toString(getConfig().getBoolean("allow-automatic-inventory-sorting"))));
-
-        bStats.addCustomChart(new Metrics.SimplePie("show_message_when_using_chest",
-                () -> Boolean.toString(getConfig().getBoolean("show-message-when-using-chest"))));
-        bStats.addCustomChart(new Metrics.SimplePie("show_message_when_using_chest_and_sorting_is_enabl", () -> Boolean
-                .toString(getConfig().getBoolean("show-message-when-using-chest-and-sorting-is-enabled"))));
-        bStats.addCustomChart(new Metrics.SimplePie("show_message_again_after_logout",
-                () -> Boolean.toString(getConfig().getBoolean("show-message-again-after-logout"))));
-        bStats.addCustomChart(new Metrics.SimplePie("sorting_enabled_by_default",
-                () -> Boolean.toString(getConfig().getBoolean("sorting-enabled-by-default"))));
-        bStats.addCustomChart(new Metrics.SimplePie("inv_sorting_enabled_by_default",
-                () -> Boolean.toString(getConfig().getBoolean("inv-sorting-enabled-by-default"))));
-        bStats.addCustomChart(
-                new Metrics.SimplePie("using_matching_config_version", () -> Boolean.toString(isUsingMatchingConfig())));
-        bStats.addCustomChart(new Metrics.SimplePie("sort_time", () -> getConfig().getString("sort-time")));
-        bStats.addCustomChart(new Metrics.SimplePie("auto_generate_category_files",
-                () -> Boolean.toString(getConfig().getBoolean("auto-generate-category-files"))));
-        bStats.addCustomChart(new Metrics.SimplePie("allow_hotkeys",
-                () -> Boolean.toString(getConfig().getBoolean("allow-sorting-hotkeys"))));
-        bStats.addCustomChart(new Metrics.SimplePie("allow_additional_hotkeys",
-                () -> Boolean.toString(getConfig().getBoolean("allow-additional-hotkeys"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_middle_click",
-                () -> Boolean.toString(getConfig().getBoolean("sorting-hotkeys.middle-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_shift_click",
-                () -> Boolean.toString(getConfig().getBoolean("sorting-hotkeys.shift-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_double_click",
-                () -> Boolean.toString(getConfig().getBoolean("sorting-hotkeys.double-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_shift_right_click",
-                () -> Boolean.toString(getConfig().getBoolean("sorting-hotkeys.shift-right-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_left_click",
-                () -> Boolean.toString(getConfig().getBoolean("additional-hotkeys.left-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("hotkey_right_click",
-                () -> Boolean.toString(getConfig().getBoolean("additional-hotkeys.right-click"))));
-        bStats.addCustomChart(new Metrics.SimplePie("use_permissions",
-                () -> Boolean.toString(getConfig().getBoolean("use-permissions"))));
-
     }
 
     public void incrementFingerprint() {
@@ -709,7 +609,7 @@ public class ChestSortPlugin extends JavaPlugin {
             boolean changed;
             boolean hasSeenMessage;
 
-            if (playerFile.exists() || !McVersion.current().isAtLeast(1,14,4)) {
+            if (playerFile.exists() || !USE_PDC_STORAGE) {
                 // If the player settings file does not exist for this player, set it to the
                 // default value
                 activeForThisPlayer = playerConfig.getBoolean("sortingEnabled");
@@ -725,7 +625,7 @@ public class ChestSortPlugin extends JavaPlugin {
 
                 changed = true;
 
-                if (McVersion.current().isAtLeast(1,14,4)) {
+                if (USE_PDC_STORAGE) {
                     if (playerFile.delete()) {
                         this.getLogger().info("Converted old .yml playerdata file to NBT tags for player " + p.getName());
                     } else {
@@ -738,16 +638,16 @@ public class ChestSortPlugin extends JavaPlugin {
 
                 String fingerprint = getFingerprint();
 
-                activeForThisPlayer = Boolean.parseBoolean(NBTAPI.getNBT(p, "sortingEnabled" + fingerprint, String.valueOf(playerConfig.getBoolean("sortingEnabled"))));
-                invActiveForThisPlayer = Boolean.parseBoolean(NBTAPI.getNBT(p, "invSortingEnabled" + fingerprint, String.valueOf(playerConfig.getBoolean("invSortingEnabled", getConfig().getBoolean("inv-sorting-enabled-by-default")))));
-                middleClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "middleClick" + fingerprint, String.valueOf(playerConfig.getBoolean("middleClick"))));
-                shiftClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "shiftClick" + fingerprint, String.valueOf(playerConfig.getBoolean("shiftClick"))));
-                doubleClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "doubleClick" + fingerprint, String.valueOf(playerConfig.getBoolean("doubleClick"))));
-                shiftRightClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "shiftRightClick" + fingerprint, String.valueOf(playerConfig.getBoolean("shiftRightClick"))));
-                leftClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "leftClick" + fingerprint, String.valueOf(playerConfig.getBoolean("leftClick", getConfig().getBoolean("additional-hotkeys.left-click")))));
-                rightClick = Boolean.parseBoolean(NBTAPI.getNBT(p, "rightClick" + fingerprint, String.valueOf(playerConfig.getBoolean("rightClick", getConfig().getBoolean("additional-hotkeys.right-click")))));
-                leftClickFromOutside = Boolean.parseBoolean(NBTAPI.getNBT(p, "leftClickOutside" + fingerprint, String.valueOf(playerConfig.getBoolean("leftClickOutside", getConfig().getBoolean("left-click-to-sort-enabled-by-default")))));
-                hasSeenMessage = Boolean.parseBoolean(NBTAPI.getNBT(p, "hasSeenMessage" + fingerprint, String.valueOf("false")));
+                activeForThisPlayer = Boolean.parseBoolean(PlayerData.get(p, "sortingEnabled" + fingerprint, String.valueOf(playerConfig.getBoolean("sortingEnabled"))));
+                invActiveForThisPlayer = Boolean.parseBoolean(PlayerData.get(p, "invSortingEnabled" + fingerprint, String.valueOf(playerConfig.getBoolean("invSortingEnabled", getConfig().getBoolean("inv-sorting-enabled-by-default")))));
+                middleClick = Boolean.parseBoolean(PlayerData.get(p, "middleClick" + fingerprint, String.valueOf(playerConfig.getBoolean("middleClick"))));
+                shiftClick = Boolean.parseBoolean(PlayerData.get(p, "shiftClick" + fingerprint, String.valueOf(playerConfig.getBoolean("shiftClick"))));
+                doubleClick = Boolean.parseBoolean(PlayerData.get(p, "doubleClick" + fingerprint, String.valueOf(playerConfig.getBoolean("doubleClick"))));
+                shiftRightClick = Boolean.parseBoolean(PlayerData.get(p, "shiftRightClick" + fingerprint, String.valueOf(playerConfig.getBoolean("shiftRightClick"))));
+                leftClick = Boolean.parseBoolean(PlayerData.get(p, "leftClick" + fingerprint, String.valueOf(playerConfig.getBoolean("leftClick", getConfig().getBoolean("additional-hotkeys.left-click")))));
+                rightClick = Boolean.parseBoolean(PlayerData.get(p, "rightClick" + fingerprint, String.valueOf(playerConfig.getBoolean("rightClick", getConfig().getBoolean("additional-hotkeys.right-click")))));
+                leftClickFromOutside = Boolean.parseBoolean(PlayerData.get(p, "leftClickOutside" + fingerprint, String.valueOf(playerConfig.getBoolean("leftClickOutside", getConfig().getBoolean("left-click-to-sort-enabled-by-default")))));
+                hasSeenMessage = Boolean.parseBoolean(PlayerData.get(p, "hasSeenMessage" + fingerprint, String.valueOf("false")));
                 //System.out.println("Loading playersetting from NBT");
                 if(getConfig().getBoolean("show-message-again-after-logout")) {
                     //System.out.println("show-message-again-after-logout is true, sooo...");
@@ -762,8 +662,8 @@ public class ChestSortPlugin extends JavaPlugin {
             // when "show-message-again-after-logout" is enabled, we don't care if the
             // player already saw the message
             if (!getConfig().getBoolean("show-message-again-after-logout")) {
-                if (McVersion.current().isAtLeast(1,14,4) && !playerFile.exists()) {
-                    NBTAPI.getNBT(p, "hasSeenMessage", String.valueOf(false));
+                if (USE_PDC_STORAGE && !playerFile.exists()) {
+                    PlayerData.get(p, "hasSeenMessage", String.valueOf(false));
                 } else {
                     newSettings.hasSeenMessage = playerConfig.getBoolean("hasSeenMessage");
                 }
@@ -822,38 +722,26 @@ public class ChestSortPlugin extends JavaPlugin {
 
         }
 
+        // Default category files are kept in sync with the jar ("overwrites existing files, on purpose").
+        // Port change: only write when the content actually differs. Upstream rewrote all 13 files on every
+        // start/reload, which fails with "Access denied" on Windows when security software (e.g. Controlled
+        // Folder Access) blocks the server from modifying existing files - and printed 13 stack traces.
         for (String category : defaultCategories) {
-
-            FileOutputStream fopDefault = null;
-            File fileDefault;
-
-            try {
-                InputStream in = getClass().getResourceAsStream("/categories/" + category + ".default.txt");
-
-                fileDefault = new File(getDataFolder().getAbsolutePath() + File.separator + "categories"
-                        + File.separator + category + ".txt");
-                fopDefault = new FileOutputStream(fileDefault);
-
-                // overwrites existing files, on purpose.
-                fileDefault.createNewFile();
-
-                // get the content in bytes
-                byte[] contentInBytes = Utils.getBytes(in);
-
-                fopDefault.write(contentInBytes);
-                fopDefault.flush();
-                fopDefault.close();
-
-            } catch (IOException e) {
-                e.printStackTrace();
-            } finally {
-                try {
-                    if (fopDefault != null) {
-                        fopDefault.close();
-                    }
-                } catch (IOException e) {
-                    e.printStackTrace();
+            java.nio.file.Path target = new File(getDataFolder(), "categories" + File.separator + category + ".txt").toPath();
+            try (InputStream in = getClass().getResourceAsStream("/categories/" + category + ".default.txt")) {
+                if (in == null) {
+                    getLogger().warning("Default category " + category + " is missing from the jar");
+                    continue;
                 }
+                byte[] content = Utils.getBytes(in);
+                if (java.nio.file.Files.exists(target)
+                        && Arrays.equals(java.nio.file.Files.readAllBytes(target), content)) {
+                    continue; // already up to date
+                }
+                java.nio.file.Files.write(target, content);
+            } catch (IOException e) {
+                getLogger().warning("Could not update default category file " + target.getFileName()
+                        + " (" + e.getClass().getSimpleName() + ": " + e.getMessage() + "). Sorting still uses the existing file.");
             }
         }
     }
@@ -936,7 +824,7 @@ public class ChestSortPlugin extends JavaPlugin {
         if (getPerPlayerSettings().containsKey(uniqueId.toString())) {
             PlayerSetting setting = getPerPlayerSettings().get(p.getUniqueId().toString());
 
-            if (McVersion.current().isAtLeast(1,14,4)) {
+            if (USE_PDC_STORAGE) {
 
                 for(NamespacedKey key : p.getPersistentDataContainer().getKeys()) {
                     if(key.getKey().equals(new NamespacedKey(this,"test").getKey())) {
@@ -946,16 +834,16 @@ public class ChestSortPlugin extends JavaPlugin {
 
                 String fingerprint = getFingerprint();
 
-                NBTAPI.addNBT(p, "sortingEnabled" + fingerprint, String.valueOf(setting.sortingEnabled));
-                NBTAPI.addNBT(p, "invSortingEnabled" + fingerprint, String.valueOf(setting.invSortingEnabled));
-                NBTAPI.addNBT(p, "hasSeenMessage" + fingerprint, String.valueOf(setting.hasSeenMessage));
-                NBTAPI.addNBT(p, "middleClick" + fingerprint, String.valueOf(setting.middleClick));
-                NBTAPI.addNBT(p, "shiftClick" + fingerprint, String.valueOf(setting.shiftClick));
-                NBTAPI.addNBT(p, "doubleClick" + fingerprint, String.valueOf(setting.doubleClick));
-                NBTAPI.addNBT(p, "shiftRightClick" + fingerprint, String.valueOf(setting.shiftRightClick));
-                NBTAPI.addNBT(p, "leftClick" + fingerprint, String.valueOf(setting.leftClick));
-                NBTAPI.addNBT(p, "rightClick" + fingerprint, String.valueOf(setting.rightClick));
-                NBTAPI.addNBT(p, "leftClickOutside" + fingerprint, String.valueOf(setting.leftClickOutside));
+                PlayerData.set(p, "sortingEnabled" + fingerprint, String.valueOf(setting.sortingEnabled));
+                PlayerData.set(p, "invSortingEnabled" + fingerprint, String.valueOf(setting.invSortingEnabled));
+                PlayerData.set(p, "hasSeenMessage" + fingerprint, String.valueOf(setting.hasSeenMessage));
+                PlayerData.set(p, "middleClick" + fingerprint, String.valueOf(setting.middleClick));
+                PlayerData.set(p, "shiftClick" + fingerprint, String.valueOf(setting.shiftClick));
+                PlayerData.set(p, "doubleClick" + fingerprint, String.valueOf(setting.doubleClick));
+                PlayerData.set(p, "shiftRightClick" + fingerprint, String.valueOf(setting.shiftRightClick));
+                PlayerData.set(p, "leftClick" + fingerprint, String.valueOf(setting.leftClick));
+                PlayerData.set(p, "rightClick" + fingerprint, String.valueOf(setting.rightClick));
+                PlayerData.set(p, "leftClickOutside" + fingerprint, String.valueOf(setting.leftClickOutside));
             } else {
 
                 File playerFile = new File(getDataFolder() + File.separator + "playerdata", p.getUniqueId() + ".yml");

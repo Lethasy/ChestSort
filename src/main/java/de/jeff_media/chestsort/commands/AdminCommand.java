@@ -1,7 +1,7 @@
 package de.jeff_media.chestsort.commands;
 
 import de.jeff_media.chestsort.ChestSortPlugin;
-import com.jeff_media.jefflib.NBTAPI;
+import de.jeff_media.chestsort.compat.PlayerData;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -73,7 +73,7 @@ public class AdminCommand implements CommandExecutor {
         };
 
         for(String nbtTag : tags) {
-            NBTAPI.removeNBT(player,nbtTag);
+            PlayerData.remove(player,nbtTag);
         }
 
         sender.sendMessage("Reset hotkey settings for player "+player.getName());

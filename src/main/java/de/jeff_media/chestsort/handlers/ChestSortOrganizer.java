@@ -24,7 +24,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.potion.PotionData;
+import org.bukkit.potion.PotionType;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -397,14 +397,12 @@ public class ChestSortOrganizer {
             ItemMeta meta = item.getItemMeta();
             if (meta instanceof PotionMeta) {
                 PotionMeta potionMeta = (PotionMeta) meta;
-                // Only continue if Method "getBasePotionData" exists
-                Class<? extends PotionMeta> potionMetaClass = potionMeta.getClass();
+                // getBasePotionData()/PotionData are deprecated for removal; getBasePotionType() is the
+                // replacement (available since 1.20.2). Same sort key as before: "|<EFFECT_NAME>".
                 try {
-                    if (potionMeta.getBasePotionData() != null) {
-                        PotionData pdata = potionMeta.getBasePotionData();
-                        if (pdata != null && pdata.getType() != null && pdata.getType().getEffectType() != null) {
-                            potionEffect = "|" + pdata.getType().getEffectType().getName();
-                        }
+                    PotionType potionType = potionMeta.getBasePotionType();
+                    if (potionType != null && potionType.getEffectType() != null) {
+                        potionEffect = "|" + potionType.getEffectType().getName();
                     }
                 } catch (Throwable ignored) {
                 }

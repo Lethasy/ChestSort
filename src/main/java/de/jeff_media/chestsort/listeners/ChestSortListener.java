@@ -1,6 +1,6 @@
 package de.jeff_media.chestsort.listeners;
 
-import com.jeff_media.jefflib.ProtectionUtils;
+import de.jeff_media.chestsort.compat.ProtectionCheck;
 import de.jeff_media.chestsort.ChestSortPlugin;
 import de.jeff_media.chestsort.api.ChestSortEvent;
 import de.jeff_media.chestsort.api.ChestSortPostSortEvent;
@@ -163,10 +163,13 @@ public class ChestSortListener implements org.bukkit.event.Listener {
             return;
         }
 
-        if (plugin.getConfig().getBoolean("mute-protection-plugins")) {
-            if (!ProtectionUtils.canBreak(event.getPlayer(),
-                    clickedBlock.getLocation()/*, plugin.getConfig().getBoolean("mute-protection-plugins")*/)) {
-                //System.out.println("ChestSort: cannot interact!");
+        // Quiet check (no "you can't do that" messages) when possible; otherwise fall back to the
+        // event-based check below so protection plugins are never bypassed.
+        Boolean quietResult = plugin.getConfig().getBoolean("mute-protection-plugins")
+                ? ProtectionCheck.canBreakQuietly(event.getPlayer(), clickedBlock.getLocation())
+                : null;
+        if (quietResult != null) {
+            if (!quietResult) {
                 return;
             }
         }
